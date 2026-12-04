@@ -437,6 +437,20 @@ class MultiprocExecutor(Executor):
     def execute_model(  # type: ignore[override]
         self, scheduler_output: SchedulerOutput, non_block: bool = False
     ) -> ModelRunnerOutput | None | Future[ModelRunnerOutput | None]:
+        _arm_file = os.environ.get("DEBUG_BEFORE_WORKER_ARM_FILE", "")
+        if not _arm_file or os.path.exists(_arm_file):
+            import sys
+            from remote_pdb import RemotePdb
+
+            _pdb_host = os.environ.get("DEBUG_BEFORE_WORKER_PDB_HOST", "127.0.0.1")
+            _pdb_port = int(os.environ.get("DEBUG_BEFORE_WORKER_PDB_PORT", "4444"))
+            print(
+                f"\n[debug_before_worker] >>> 命中 MultiprocExecutor.execute_model\n"
+                f"[debug_before_worker] >>> 请在终端 2 执行: nc {_pdb_host} {_pdb_port}\n",
+                file=sys.stderr,
+                flush=True,
+            )
+            RemotePdb(_pdb_host, _pdb_port).set_trace()
         return self.collective_rpc(
             "execute_model",
             args=(scheduler_output,),
